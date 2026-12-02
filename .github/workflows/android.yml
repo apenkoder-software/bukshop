@@ -18,17 +18,18 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_21_X64"
           sdkmanager "platforms;android-35" "build-tools;34.0.0"
           ./gradlew --no-daemon :app:lintDebug :app:assembleDebug
+      - name: Enable hardware acceleration
+        run: sudo chmod a+rw /dev/kvm
       - name: Install and launch on Android 35
-        run: |
-          trap 'echo "::error::Emulator setup failed at line $LINENO ($BASH_COMMAND)"' ERR
-          sudo chmod a+rw /dev/kvm
-          sdkmanager 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
-          echo no | avdmanager create avd --name vitabu-ci --package 'system-images;android-35;google_apis;x86_64'
-          "$ANDROID_HOME/emulator/emulator" -avd vitabu-ci -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          if ! ci/smoke-test.sh emulator-5554; then
-            tail -100 "$RUNNER_TEMP/emulator.log"
-            exit 1
-          fi
+        uses: ReactiveCircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808 # v2
+        timeout-minutes: 10
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          emulator-boot-timeout: 300
+          disable-linux-hw-accel: false
+          script: ci/smoke-test.sh emulator-5554
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: vitabu-review-apk
