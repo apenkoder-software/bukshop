@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Vitabu Bookshop</string>
+    <string name="sample_catalog">Sample catalog</string>
+    <string-array name="sample_books">
+        <item>The River Between — Ngũgĩ wa Thiong’o</item>
+        <item>Dust — Yvonne Adhiambo Owuor</item>
+        <item>Unbowed — Wangari Maathai</item>
+    </string-array>
+</resources>

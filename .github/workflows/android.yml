@@ -1,0 +1,31 @@
+name: Android review build
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Select Java 21 and build the review APK
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          sdkmanager "platforms;android-35" "build-tools;34.0.0"
+          ./gradlew --no-daemon :app:lintDebug :app:assembleDebug
+      - name: Install and launch on Android 35
+        run: |
+          sudo chmod a+rw /dev/kvm
+          sdkmanager 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          echo no | avdmanager create avd --name vitabu-ci --package 'system-images;android-35;google_apis;x86_64'
+          "$ANDROID_HOME/emulator/emulator" -avd vitabu-ci -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          if ! ci/smoke-test.sh emulator-5554; then
+            tail -100 "$RUNNER_TEMP/emulator.log"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: vitabu-review-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
