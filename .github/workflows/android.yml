@@ -9,13 +9,18 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: platform-tools
       - name: Select Java 21 and build the review APK
         run: |
+          trap 'echo "::error::Android build failed at line $LINENO ($BASH_COMMAND)"' ERR
           export JAVA_HOME="$JAVA_HOME_21_X64"
           sdkmanager "platforms;android-35" "build-tools;34.0.0"
           ./gradlew --no-daemon :app:lintDebug :app:assembleDebug
       - name: Install and launch on Android 35
         run: |
+          trap 'echo "::error::Emulator setup failed at line $LINENO ($BASH_COMMAND)"' ERR
           sudo chmod a+rw /dev/kvm
           sdkmanager 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
           echo no | avdmanager create avd --name vitabu-ci --package 'system-images;android-35;google_apis;x86_64'
